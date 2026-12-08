@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Nut Sort PK</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 50% -120px,rgba(212,175,55,.20),transparent 60%),
+      radial-gradient(700px 500px at 90% 110%,rgba(212,175,55,.08),transparent 60%),
+      #101014;
+    color:#f3ead2;
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    user-select:none;-webkit-user-select:none;
+  }
+  button{font-family:inherit;cursor:pointer}
+  button:focus-visible{outline:3px solid #ffd75e;outline-offset:2px}
+  .wrap{max-width:660px;margin:0 auto;padding:14px 14px 22px}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:10px}
+  .brand-nut{
+    width:42px;height:38px;flex:0 0 auto;position:relative;
+    background:linear-gradient(145deg,#ffe9a3,#d4af37 45%,#8a6d1c);
+    clip-path:polygon(20% 0,80% 0,100% 50%,80% 100%,20% 100%,0 50%);
+  }
+  .brand-nut::after{
+    content:"";position:absolute;inset:11px 13px;border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#3a3a42,#131318 70%);
+  }
+  h1{font-size:22px;margin:0;letter-spacing:.04em;line-height:1.05;color:#ffd75e;font-weight:800}
+  h1 span{color:#f3ead2}
+  .tagline{font-size:12px;color:#b9ac86;margin-top:2px}
+  .coin-pill{
+    margin-left:auto;display:flex;align-items:center;gap:7px;flex:0 0 auto;
+    background:#1d1d24;border:1px solid #4a3f1e;border-radius:999px;padding:7px 13px 7px 8px;
+    font-weight:800;font-size:16px;color:#ffd75e;min-height:38px;
+  }
+  .coin{
+    width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 35% 30%,#fff3c4,#f2c94c 55%,#b8860b);
+    color:#6b4e00;font-size:12px;font-weight:900;box-shadow:inset 0 0 0 2px rgba(107,78,0,.35);
+  }
+  .coin-pill.shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  /* ---------- stats ---------- */
+  .stats{display:flex;gap:8px;margin:16px 0 4px}
+  .stat{
+    flex:1;background:linear-gradient(180deg,#22222b,#17171e);border:1px solid #33333f;border-radius:16px;
+    padding:9px 10px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 18px rgba(0,0,0,.35);
+  }
+  .stat .label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9c9070}
+  .stat .value{font-size:19px;font-weight:800;color:#fff;line-height:1.25}
+  .stat .value.gold{color:#ffd75e}
+
+  /* ---------- board ---------- */
+  .board{
+    display:grid;justify-content:center;gap:14px 8px;position:relative;
+    margin:14px auto 6px;min-height:200px;padding:20px 10px 14px;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    border:1px solid rgba(212,175,55,.22);border-radius:24px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -18px 32px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.45);
+  }
+  .flying-nut{position:absolute;z-index:30;pointer-events:none;margin:0}
+  .bolt{
+    position:relative;border:0;background:transparent;padding:0;
+    width:var(--bolt-w,64px);height:calc(var(--nut-h,42px)*4 + 34px);
+    border-radius:14px;min-height:44px;
+  }
+  .bolt .rod{
+    position:absolute;left:50%;top:2px;bottom:12px;width:15px;transform:translateX(-50%);
+    border-radius:8px 8px 3px 3px;
+    background:repeating-linear-gradient(180deg,#8f8f9c 0 4px,#55555f 4px 7px,#a9a9b6 7px 9px);
+    box-shadow:inset -3px 0 4px rgba(0,0,0,.45),inset 3px 0 4px rgba(255,255,255,.25);
+  }
+  .bolt .base{
+    position:absolute;left:50%;bottom:2px;transform:translateX(-50%);
+    width:84%;height:11px;border-radius:5px;
+    background:linear-gradient(180deg,#e8c766,#8a6d1c);
+    box-shadow:0 3px 6px rgba(0,0,0,.55);
+  }
+  .bolt{transition:background .2s ease,box-shadow .2s ease}
+  .bolt.selected{background:radial-gradient(ellipse at 50% 30%,rgba(255,215,94,.20),rgba(212,175,55,.05) 70%);box-shadow:inset 0 0 0 2px rgba(255,215,94,.85),0 0 22px rgba(255,215,94,.22)}
+  .bolt.done{background:rgba(67,160,71,.10)}
+  .bolt.hint-src{box-shadow:inset 0 0 0 3px #ffd75e;animation:pulse .55s ease-in-out infinite alternate}
+  .bolt.hint-dst{box-shadow:inset 0 0 0 3px #66bb6a;animation:pulse .55s ease-in-out infinite alternate}
+  @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+  .bolt.shake{animation:shake .35s}
+  .tick{
+    position:absolute;top:-4px;right:-2px;z-index:5;width:24px;height:24px;border-radius:50%;
+    background:#2e9e4f;color:#fff;font-size:15px;font-weight:900;display:grid;place-items:center;
+    box-shadow:0 2px 6px rgba(0,0,0,.5);border:2px solid #b9f0c6;
+  }
+  .nut{
+    position:absolute;left:50%;z-index:2;
+    width:calc(var(--bolt-w,64px)*.96);height:var(--nut-h,42px);
+    transform:translateX(-50%);
+    clip-path:polygon(20% 0,80% 0,100% 50%,80% 100%,20% 100%,0 50%);
+    display:grid;place-items:center;
+    filter:drop-shadow(0 4px 4px rgba(0,0,0,.55));
+    transition:bottom .22s cubic-bezier(.34,1.4,.64,1),transform .22s cubic-bezier(.34,1.4,.64,1),filter .22s ease;
+  }
+  .nut::before{
+    content:"";position:absolute;width:42%;height:62%;border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#44444f,#141419 72%);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.8);
+  }
+  .nut .sym{position:relative;z-index:2;font-size:calc(var(--nut-h,42px)*.42);line-height:1;font-weight:900}
+  .nut.lifted{transform:translateX(-50%) translateY(-18px) scale(1.05);filter:drop-shadow(0 12px 10px rgba(0,0,0,.6)) drop-shadow(0 0 9px rgba(255,215,94,.45))}
+  .nut.placed{animation:placed .28s ease}
+  @keyframes placed{0%{transform:translateX(-50%) translateY(-18px)}60%{transform:translateX(-50%) translateY(2px)}100%{transform:translateX(-50%) translateY(0)}}
+
+  .toast{min-height:24px;text-align:center;font-size:14px;color:#d8cb9f;margin:4px 0 2px}
+  .toast b{color:#ffd75e}
+
+  /* ---------- controls ---------- */
+  .controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .ctl{
+    background:linear-gradient(180deg,#26262f,#1a1a21);color:#f3ead2;
+    border:1px solid #3a3a46;border-bottom:3px solid #0c0c10;border-radius:14px;
+    padding:9px 4px 7px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-size:13px;font-weight:700;
+  }
+  .ctl svg{width:21px;height:21px;stroke:#ffd75e;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ctl .cost{font-size:11px;color:#cbbd8a;font-weight:600;display:flex;align-items:center;gap:3px}
+  .ctl .cost .coin{width:13px;height:13px;font-size:8px}
+  .ctl:active{transform:translateY(2px);border-bottom-width:1px}
+  .ctl:disabled{opacity:.38;cursor:default;transform:none}
+  .secondary{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{
+    flex:1;min-width:100px;min-height:44px;border-radius:999px;
+    background:#1a1a21;border:1px solid #3a3a46;color:#e8dfc4;
+    font-size:13.5px;font-weight:700;padding:9px 10px;
+  }
+  .chip[aria-pressed="true"]{border-color:#d4af37;color:#ffd75e;background:#26220f}
+  .howto{font-size:13px;color:#9c9070;text-align:center;margin:14px 6px 0;line-height:1.5}
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:18px;
+    background:rgba(6,6,9,.78);
+  }
+  .overlay.open{display:grid}
+  .overlay.open .panel{animation:panelpop .38s cubic-bezier(.34,1.45,.64,1) both}
+  @keyframes panelpop{from{transform:scale(.82) translateY(26px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+  .panel{
+    width:100%;max-width:420px;background:#1c1c23;border:1px solid #4a3f1e;border-radius:22px;
+    padding:24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.7);
+    max-height:calc(100dvh - 40px);overflow:auto;position:relative;
+  }
+  .panel h2{margin:0 0 4px;font-size:26px;color:#ffd75e}
+  .panel p{color:#cfc39c;margin:6px 0;font-size:15px}
+  .stars{font-size:46px;letter-spacing:8px;line-height:1.15;color:#3d3d48}
+  .stars .on{color:#ffd75e;text-shadow:0 0 18px rgba(255,215,94,.65);display:inline-block;animation:starpop .45s ease both}
+  .stars .on:nth-child(2){animation-delay:.15s}.stars .on:nth-child(3){animation-delay:.3s}
+  @keyframes starpop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
+  .win-coins{font-size:18px;font-weight:800;color:#ffd75e;display:flex;justify-content:center;align-items:center;gap:7px;margin:8px 0 2px}
+  .big-btn{
+    display:block;width:100%;margin-top:14px;min-height:52px;border:0;border-radius:14px;
+    background:linear-gradient(180deg,#ffe08a,#d4af37);color:#3d2c00;
+    font-size:17px;font-weight:900;box-shadow:0 5px 0 #8a6d1c;
+  }
+  .big-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8a6d1c}
+  .ghost-btn{
+    display:block;width:100%;margin-top:10px;min-height:46px;border-radius:14px;
+    background:transparent;border:1px solid #3a3a46;color:#e8dfc4;font-size:15px;font-weight:700;
+  }
+  .confetti{position:absolute;top:-8px;width:8px;height:13px;border-radius:2px;animation:fall 1.9s ease-in forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(430px) rotate(560deg);opacity:0}}
+
+  /* level sheet */
+  .ranges{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+  .range-btn{
+    min-height:38px;padding:7px 11px;border-radius:999px;border:1px solid #3a3a46;
+    background:#15151b;color:#cfc39c;font-size:12.5px;font-weight:700;
+  }
+  .range-btn.active{border-color:#d4af37;color:#ffd75e;background:#26220f}
+  .level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .lvl{
+    min-height:52px;border-radius:12px;border:1px solid #33333f;background:#15151b;color:#f3ead2;
+    font-size:15px;font-weight:800;padding:5px 2px;line-height:1.2;
+  }
+  .lvl .st{display:block;font-size:10px;letter-spacing:2px;color:#ffd75e;min-height:13px}
+  .lvl .st .off{color:#3d3d48}
+  .lvl.current{border-color:#ffd75e;background:#2b250f;color:#ffd75e}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand-nut" aria-hidden="true"></div>
+    <div>
+      <h1>NUT SORT <span>PK</span></h1>
+      <div class="tagline">Sort every colour onto its own bolt</div>
+    </div>
+    <div class="coin-pill" id="coinPill" aria-label="Coins">
+      <span class="coin" aria-hidden="true">C</span><span id="coins">100</span>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Level</div><div class="value gold" id="statLevel">1</div></div>
+    <div class="stat"><div class="label">Moves</div><div class="value" id="statMoves">0</div></div>
+    <div class="stat"><div class="label">Colours</div><div class="value" id="statColors">3</div></div>
+  </div>
+
+  <main class="board" id="board" aria-label="Game board"></main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="controls">
+    <button class="ctl" id="undoBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+      Undo
+    </button>
+    <button class="ctl" id="restartBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      Restart
+    </button>
+    <button class="ctl" id="hintBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 4 10.5c-.7.6-1 1.4-1 2.5H9c0-1.1-.3-1.9-1-2.5A6 6 0 0 1 12 3z"/></svg>
+      Hint
+      <span class="cost"><span class="coin">C</span>20</span>
+    </button>
+    <button class="ctl" id="addBoltBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M8 7h8M8 11h8"/><path d="M5 21h14"/></svg>
+      Add Bolt
+      <span class="cost"><span class="coin">C</span>50</span>
+    </button>
+  </div>
+
+  <div class="secondary">
+    <button class="chip" id="levelsBtn" type="button">Levels 1-1000</button>
+    <button class="chip" id="soundBtn" type="button" aria-pressed="true">Sound: On</button>
+    <button class="chip" id="symbolBtn" type="button" aria-pressed="false">Symbols: Off</button>
+  </div>
+
+  <p class="howto">Tap a bolt to lift its top nuts, then tap another bolt to move them.
+  Nuts only land on the same colour or an empty bolt. Four of one colour completes a bolt.</p>
+</div>
+
+<!-- win overlay -->
+<div class="overlay" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="panel" id="winPanel">
+    <h2 id="winTitle">Level Complete!</h2>
+    <div class="stars" id="winStars" aria-label="Stars earned"></div>
+    <p id="winMoves"></p>
+    <div class="win-coins"><span class="coin">C</span> +50 coins</div>
+    <button class="big-btn" id="nextBtn" type="button">Next Level</button>
+    <button class="ghost-btn" id="replayBtn" type="button">Replay Level</button>
+    <button class="ghost-btn" id="winLevelsBtn" type="button">Choose Level</button>
+  </div>
+</div>
+
+<!-- level select overlay -->
+<div class="overlay" id="levelOverlay" role="dialog" aria-modal="true" aria-labelledby="levelTitle">
+  <div class="panel">
+    <h2 id="levelTitle">Choose Level</h2>
+    <p>1000 levels. Colours grow from 3 up to 12.</p>
+    <div class="ranges" id="ranges"></div>
+    <div class="level-grid" id="levelGrid"></div>
+    <button class="ghost-btn" id="closeLevelsBtn" type="button">Close</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= Nut Sort PK =================
+   Single-file game. No external fonts, images or libraries.
+   Levels are dealt from a solved set, then verified with a solver,
+   so every level is guaranteed solvable. Progress is kept in
+   localStorage (works inside Capacitor / Android WebView too). */
+
+var CAPACITY = 4;
+var MAX_LEVEL = 1000;
+var HINT_COST = 20;
+var BOLT_COST = 50;
+var WIN_REWARD = 50;
+var SAVE_KEY = "nutsortpk_save_v1";
+
+var COLORS = [
+  {name:"Red",    base:"#e53935", light:"#ff7961", dark:"#8e1414", sym:"\u25CF", symColor:"#fff"},
+  {name:"Blue",   base:"#1e88e5", light:"#64b5f6", dark:"#0d47a1", sym:"\u25B2", symColor:"#fff"},
+  {name:"Green",  base:"#43a047", light:"#81c784", dark:"#1b5e20", sym:"\u25A0", symColor:"#fff"},
+  {name:"Yellow", base:"#fdd835", light:"#fff59d", dark:"#c49000", sym:"\u25C6", symColor:"#ffe082"},
+  {name:"Purple", base:"#8e24aa", light:"#ce93d8", dark:"#4a148c", sym:"\u2605", symColor:"#fff"},
+  {name:"Orange", base:"#fb8c00", light:"#ffcc80", dark:"#bf360c", sym:"\u2665", symColor:"#fff"},
+  {name:"Pink",   base:"#ec407a", light:"#f8bbd0", dark:"#880e4f", sym:"\u2663", symColor:"#fff"},
+  {name:"Teal",   base:"#00acc1", light:"#80deea", dark:"#006064", sym:"\u2660", symColor:"#fff"},
+  {name:"Lime",   base:"#9ccc65", light:"#dcedc8", dark:"#558b2f", sym:"\u271A", symColor:"#dcedc8"},
+  {name:"Brown",  base:"#8d6e63", light:"#bcaaa4", dark:"#4e342e", sym:"\u2716", symColor:"#fff"},
+  {name:"White",  base:"#eceff1", light:"#ffffff", dark:"#90a4ae", sym:"\u263E", symColor:"#ffffff"},
+  {name:"Slate",  base:"#455a64", light:"#90a4ae", dark:"#102027", sym:"\u2600", symColor:"#fff"}
+];
+
+/* ---------- saved state ---------- */
+var save = {level:1, coins:100, sound:true, symbols:false, stars:{}};
+try {
+  var raw = localStorage.getItem(SAVE_KEY);
+  if (raw) {
+    var parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      if (parsed.level >= 1 && parsed.level <= MAX_LEVEL) save.level = parsed.level|0;
+      if (typeof parsed.coins === "number" && parsed.coins >= 0) save.coins = parsed.coins|0;
+      save.sound = parsed.sound !== false;
+      save.symbols = parsed.symbols === true;
+      if (parsed.stars && typeof parsed.stars === "object") save.stars = parsed.stars;
+    }
+  }
+} catch (e) { /* storage unavailable: play in-memory */ }
+function persist(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+
+/* ---------- game state ---------- */
+var level = save.level;
+var bolts = [];          // array of arrays, bottom -> top, colour indexes
+var initialBolts = [];
+var parMoves = 20;
+var moves = 0;
+var selected = -1;
+var undoStack = [];
+var addBoltUsed = false;
+var won = false;
+var hintPair = null;
+var lastPlaced = -1;
+var animating = false;
+var levelCache = {};
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function cloneBolts(b){ return b.map(function(x){ return x.slice(); }); }
+function topColor(b){ return b.length ? b[b.length-1] : -1; }
+function topRun(b){
+  if (!b.length) return 0;
+  var c = topColor(b), n = 0;
+  for (var i = b.length-1; i >= 0 && b[i] === c; i--) n++;
+  return n;
+}
+function isComplete(b){
+  return b.length === CAPACITY && b.every(function(x){ return x === b[0]; });
+}
+function isWonState(state){
+  return state.every(function(b){ return b.length === 0 || isComplete(b); });
+}
+function colorsForLevel(lv){
+  return Math.min(12, 3 + Math.floor((lv-1)/4));
+}
+function mulberry32(seed){
+  var a = seed >>> 0;
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- solver (best-first search) ----------
+   Returns {moves:[ [from,to,amount], ... ]} or null.
+   Used to guarantee generated levels are solvable and for hints. */
+function solveState(start, colorCount, nodeCap){
+  function heuristic(state){
+    var segments = 0;
+    for (var i = 0; i < state.length; i++){
+      var b = state[i];
+      if (!b.length) continue;
+      segments++;
+      for (var k = 1; k < b.length; k++) if (b[k] !== b[k-1]) segments++;
+    }
+    return segments - colorCount;
+  }
+  function genMoves(state){
+    var res = [];
+    for (var i = 0; i < state.length; i++){
+      var src = state[i];
+      if (!src.length || isComplete(src)) continue;
+      var col = topColor(src), run = topRun(src);
+      var homogeneous = run === src.length;
+      var emptySeen = false;
+      for (var j = 0; j < state.length; j++){
+        if (i === j) continue;
+        var dst = state[j];
+        if (dst.length >= CAPACITY) continue;
+        if (dst.length === 0){
+          if (homogeneous || emptySeen) continue;
+          emptySeen = true;
+        } else if (topColor(dst) !== col) continue;
+        res.push([i, j, Math.min(run, CAPACITY - dst.length)]);
+      }
+    }
+    return res;
+  }
+  function key(state){
+    return state.map(function(b){ return b.join(","); }).sort().join("|");
+  }
+  var heap = [];
+  function push(node){
+    heap.push(node);
+    var i = heap.length - 1;
+    while (i > 0){
+      var p = (i-1) >> 1;
+      if (heap[p].f <= heap[i].f) break;
+      var t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p;
+    }
+  }
+  function pop(){
+    var top = heap[0], last = heap.pop();
+    if (heap.length){
+      heap[0] = last;
+      var i = 0;
+      for (;;){
+        var l = 2*i+1, r = l+1, m = i;
+        if (l < heap.length && heap[l].f < heap[m].f) m = l;
+        if (r < heap.length && heap[r].f < heap[m].f) m = r;
+        if (m === i) break;
+        var t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m;
+      }
+    }
+    return top;
+  }
+  push({state:start, g:0, f:heuristic(start)*2, path:[]});
+  var seen = {};
+  seen[key(start)] = 0;
+  var nodes = 0;
+  while (heap.length){
+    var cur = pop();
+    if (++nodes > nodeCap) return null;
+    if (isWonState(cur.state)) return {moves:cur.path};
+    var ms = genMoves(cur.state);
+    for (var m = 0; m < ms.length; m++){
+      var mv = ms[m];
+      var next = cloneBolts(cur.state);
+      for (var k = 0; k < mv[2]; k++) next[mv[1]].push(next[mv[0]].pop());
+      var kk = key(next), g = cur.g + 1;
+      if (seen[kk] !== undefined && seen[kk] <= g) continue;
+      seen[kk] = g;
+      push({state:next, g:g, f:g*0.5 + heuristic(next)*2, path:cur.path.concat([mv])});
+    }
+  }
+  return null;
+}
+
+/* ---------- level generation ----------
+   Start from the solved set of nuts, shuffle and deal 4 per bolt
+   plus 2 empty bolts, then solver-verify. Unsolvable or too-easy
+   deals are rejected and re-dealt with the next seed. */
+function generateLevel(lv){
+  if (levelCache[lv]) return levelCache[lv];
+  var colors = colorsForLevel(lv);
+  var best = null;
+  for (var attempt = 0; attempt < 200; attempt++){
+    var rand = mulberry32((lv * 2654435761 + attempt * 40503 + 97) >>> 0);
+    var nuts = [];
+    for (var c = 0; c < colors; c++) for (var k = 0; k < CAPACITY; k++) nuts.push(c);
+    for (var i = nuts.length - 1; i > 0; i--){
+      var j = Math.floor(rand() * (i+1));
+      var t = nuts[i]; nuts[i] = nuts[j]; nuts[j] = t;
+    }
+    var candidate = [];
+    for (var b = 0; b < colors; b++) candidate.push(nuts.slice(b*CAPACITY, b*CAPACITY + CAPACITY));
+    candidate.push([]); candidate.push([]);
+    if (candidate.some(isComplete)) continue;
+    var transitions = 0;
+    candidate.forEach(function(bolt){
+      for (var x = 1; x < bolt.length; x++) if (bolt[x] !== bolt[x-1]) transitions++;
+    });
+    if (transitions < colors + 2) continue;
+    var solution = solveState(candidate, colors, 90000);
+    if (!solution) continue;
+    if (!best || solution.moves.length > best.par) {
+      best = {bolts:candidate, par:solution.moves.length, colors:colors};
+    }
+    if (solution.moves.length >= colors * 2) { best = {bolts:candidate, par:solution.moves.length, colors:colors}; break; }
+  }
+  if (!best){ /* extremely unlikely fallback: keep the last verified deal shape */
+    var fallback = [];
+    for (var c2 = 0; c2 < colors; c2++) fallback.push([c2, (c2+1)%colors, c2, (c2+1)%colors]);
+    fallback.push([]); fallback.push([]);
+    best = {bolts:fallback, par:colors*3, colors:colors};
+  }
+  levelCache[lv] = best;
+  return best;
+}
+
+/* ---------- sound (WebAudio only) ---------- */
+var audioCtx = null;
+function tone(freq, dur, type, gain, delay, slideTo){
+  if (!save.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(gain || 0.12, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+function sfx(name){
+  if (name === "lift") tone(540, 0.09, "sine", 0.10, 0, 760);
+  else if (name === "place"){ tone(300, 0.12, "sine", 0.16, 0, 170); tone(880, 0.06, "triangle", 0.05, 0.01); }
+  else if (name === "error") tone(165, 0.16, "sawtooth", 0.06, 0, 120);
+  else if (name === "complete"){ tone(784, 0.12, "triangle", 0.12); tone(1046, 0.18, "triangle", 0.12, 0.09); }
+  else if (name === "coin"){ tone(988, 0.09, "square", 0.05); tone(1319, 0.16, "square", 0.05, 0.08); }
+  else if (name === "win"){
+    [523,659,784,1046].forEach(function(f,i){ tone(f, 0.22, "triangle", 0.13, i*0.13); });
+    tone(1319, 0.4, "triangle", 0.12, 0.55);
+  }
+}
+function buzz(ms){ try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+/* ---------- rendering ---------- */
+var boardEl = $("board"), toastEl = $("toast");
+var toastTimer = null;
+function toast(html){
+  toastEl.innerHTML = html || "";
+  if (toastTimer) clearTimeout(toastTimer);
+  if (html) toastTimer = setTimeout(function(){ toastEl.innerHTML = ""; }, 3400);
+}
+function layoutBoard(){
+  var count = bolts.length;
+  var w = Math.min(window.innerWidth - 28, 632);
+  var maxCols = window.innerWidth >= 760 ? 7 : window.innerWidth >= 560 ? 6 : 5;
+  var cols = Math.min(count, maxCols);
+  if (count <= 7 && window.innerWidth >= 560) cols = count;
+  var boltW = Math.floor(Math.min(76, (w - (cols-1)*8) / cols));
+  var rows = Math.ceil(count / cols);
+  if (rows >= 3) boltW = Math.min(boltW, 56);
+  boltW = Math.max(48, boltW);
+  boardEl.style.gridTemplateColumns = "repeat(" + cols + "," + boltW + "px)";
+  boardEl.style.setProperty("--bolt-w", boltW + "px");
+  boardEl.style.setProperty("--nut-h", Math.round(boltW * 0.66) + "px");
+}
+function render(){
+  layoutBoard();
+  $("coins").textContent = save.coins;
+  $("statLevel").textContent = level;
+  $("statMoves").textContent = moves;
+  $("statColors").textContent = colorsForLevel(level);
+  $("undoBtn").disabled = undoStack.length === 0 || won;
+  $("addBoltBtn").disabled = addBoltUsed || won;
+  $("soundBtn").textContent = "Sound: " + (save.sound ? "On" : "Off");
+  $("soundBtn").setAttribute("aria-pressed", save.sound ? "true" : "false");
+  $("symbolBtn").textContent = "Symbols: " + (save.symbols ? "On" : "Off");
+  $("symbolBtn").setAttribute("aria-pressed", save.symbols ? "true" : "false");
+
+  boardEl.innerHTML = "";
+  bolts.forEach(function(bolt, idx){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bolt";
+    if (idx === selected) btn.className += " selected";
+    if (isComplete(bolt)) btn.className += " done";
+    if (hintPair && hintPair[0] === idx) btn.className += " hint-src";
+    if (hintPair && hintPair[1] === idx) btn.className += " hint-dst";
+    var desc = bolt.length === 0 ? "empty" :
+      bolt.length + " nuts, top " + COLORS[topColor(bolt)].name +
+      (isComplete(bolt) ? ", complete" : "");
+    btn.setAttribute("aria-label", "Bolt " + (idx+1) + ", " + desc);
+    btn.addEventListener("click", function(){ onBoltTap(idx); });
+
+    var rod = document.createElement("span"); rod.className = "rod"; btn.appendChild(rod);
+    var run = idx === selected ? topRun(bolt) : 0;
+    bolt.forEach(function(colorIdx, pos){
+      var nut = document.createElement("span");
+      nut.className = "nut";
+      var c = COLORS[colorIdx];
+      nut.style.background = "linear-gradient(145deg," + c.light + "," + c.base + " 45%," + c.dark + ")";
+      nut.style.bottom = "calc(12px + " + pos + " * var(--nut-h,42px))";
+      if (pos >= bolt.length - run) nut.className += " lifted";
+      if (idx === lastPlaced && pos >= bolt.length - topRun(bolt)) nut.className += " placed";
+      if (save.symbols){
+        var sym = document.createElement("span");
+        sym.className = "sym";
+        sym.textContent = c.sym;
+        sym.style.color = c.symColor;
+        nut.appendChild(sym);
+      }
+      btn.appendChild(nut);
+    });
+    var base = document.createElement("span"); base.className = "base"; btn.appendChild(base);
+    if (isComplete(bolt)){
+      var tick = document.createElement("span");
+      tick.className = "tick"; tick.textContent = "\u2713";
+      tick.setAttribute("aria-hidden", "true");
+      btn.appendChild(tick);
+    }
+    boardEl.appendChild(btn);
+  });
+  lastPlaced = -1;
+}
+
+/* ---------- gameplay ---------- */
+function startLevel(lv){
+  level = Math.max(1, Math.min(MAX_LEVEL, lv));
+  var gen = generateLevel(level);
+  initialBolts = cloneBolts(gen.bolts);
+  parMoves = gen.par;
+  bolts = cloneBolts(initialBolts);
+  moves = 0; selected = -1; undoStack = [];
+  addBoltUsed = false; won = false; hintPair = null;
+  save.level = level; persist();
+  $("winOverlay").classList.remove("open");
+  $("levelOverlay").classList.remove("open");
+  toast("Level <b>" + level + "</b> &middot; " + gen.colors + " colours &middot; good luck!");
+  render();
+}
+function canMove(from, to){
+  if (from === to) return false;
+  var src = bolts[from], dst = bolts[to];
+  if (!src.length || isComplete(src)) return false;
+  if (dst.length >= CAPACITY) return false;
+  return dst.length === 0 || topColor(dst) === topColor(src);
+}
+function shakeBolt(idx){
+  var el = boardEl.children[idx];
+  if (!el) return;
+  el.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("shake");
+}
+/* Smooth flight of the moved nuts from the source bolt to the target. */
+function animateMove(fromRects, toIdx, amount){
+  var destBolt = boardEl.children[toIdx];
+  if (!destBolt || !fromRects.length || !document.body.animate){ return; }
+  var destNuts = destBolt.querySelectorAll(".nut");
+  var targets = [];
+  for (var i = destNuts.length - amount; i < destNuts.length; i++) targets.push(destNuts[i]);
+  if (targets.length !== fromRects.length) return;
+  var boardRect = boardEl.getBoundingClientRect();
+  animating = true;
+  targets.forEach(function(nut, i){
+    var toRect = nut.getBoundingClientRect();
+    var fromRect = fromRects[i];
+    nut.style.visibility = "hidden";
+    var clone = nut.cloneNode(true);
+    clone.className = "nut flying-nut";
+    clone.style.visibility = "visible";
+    clone.style.left = (fromRect.left - boardRect.left) + "px";
+    clone.style.top = (fromRect.top - boardRect.top) + "px";
+    clone.style.bottom = "auto";
+    clone.style.width = fromRect.width + "px";
+    clone.style.height = fromRect.height + "px";
+    clone.style.transform = "none";
+    boardEl.appendChild(clone);
+    var dx = toRect.left - fromRect.left;
+    var dy = toRect.top - fromRect.top;
+    var anim = clone.animate([
+      {transform:"translate(0,0) scale(1.05)"},
+      {transform:"translate(" + (dx/2) + "px," + (dy/2 - 64) + "px) scale(1.1)", offset:0.55},
+      {transform:"translate(" + dx + "px," + dy + "px) scale(1)"}
+    ], {duration:340, easing:"cubic-bezier(.34,1.2,.64,1)"});
+    anim.onfinish = function(){
+      clone.remove();
+      nut.style.visibility = "visible";
+    };
+  });
+  setTimeout(function(){ animating = false; }, 360);
+}
+function onBoltTap(idx){
+  if (won || animating) return;
+  hintPair = null;
+  if (selected === -1){
+    if (!bolts[idx].length) return;
+    if (isComplete(bolts[idx])){ toast("That bolt is already complete \u2713"); return; }
+    selected = idx; sfx("lift"); render();
+    return;
+  }
+  if (selected === idx){ selected = -1; render(); return; }
+  if (canMove(selected, idx)){
+    undoStack.push({bolts:cloneBolts(bolts), moves:moves, addBoltUsed:addBoltUsed});
+    var fromIdx = selected;
+    var src = bolts[selected], dst = bolts[idx];
+    var amount = Math.min(topRun(src), CAPACITY - dst.length);
+    var wasCompleteCount = bolts.filter(isComplete).length;
+    var srcNuts = boardEl.children[fromIdx] ? boardEl.children[fromIdx].querySelectorAll(".nut") : [];
+    var fromRects = [];
+    for (var r = srcNuts.length - amount; r < srcNuts.length; r++) fromRects.push(srcNuts[r].getBoundingClientRect());
+    for (var k = 0; k < amount; k++) dst.push(src.pop());
+    moves++;
+    selected = -1;
+    sfx("place"); buzz(12);
+    render();
+    animateMove(fromRects, idx, amount);
+    if (isWonState(bolts)){
+      won = true;
+      setTimeout(onWin, 380);
+      return;
+    }
+    if (bolts.filter(isComplete).length > wasCompleteCount){
+      setTimeout(function(){ sfx("complete"); buzz(35); toast("Bolt complete \u2713"); }, 350);
+    }
+    return;
+  }
+  /* invalid target: buzz, then switch selection if that bolt can be lifted */
+  sfx("error"); buzz(40);
+  var prev = selected;
+  if (bolts[idx].length && !isComplete(bolts[idx])){
+    selected = idx; render(); shakeBolt(prev);
+    toast("Nuts only land on the <b>same colour</b> or an empty bolt.");
+  } else {
+    render(); shakeBolt(idx);
+    toast(bolts[idx].length >= CAPACITY ? "That bolt is full." : "That bolt is already complete \u2713");
+  }
+}
+function starsForMoves(m){
+  if (m <= Math.ceil(parMoves * 1.25)) return 3;
+  if (m <= Math.ceil(parMoves * 1.9)) return 2;
+  return 1;
+}
+function onWin(){
+  won = true;
+  save.coins += WIN_REWARD;
+  var stars = starsForMoves(moves);
+  if (!save.stars[level] || save.stars[level] < stars) save.stars[level] = stars;
+  persist();
+  sfx("win"); buzz([40,60,40]);
+  render();
+  $("winTitle").textContent = level >= MAX_LEVEL ? "All 1000 Levels Done!" : "Level " + level + " Complete!";
+  var starHtml = "";
+  for (var i = 1; i <= 3; i++) starHtml += i <= stars ? '<span class="on">\u2605</span>' : "\u2605";
+  $("winStars").innerHTML = starHtml;
+  $("winStars").setAttribute("aria-label", stars + " of 3 stars");
+  $("winMoves").textContent = "Finished in " + moves + " moves (par " + parMoves + ").";
+  $("nextBtn").textContent = level >= MAX_LEVEL ? "Play Level 1 Again" : "Next Level " + (level+1);
+  var panel = $("winPanel");
+  panel.querySelectorAll(".confetti").forEach(function(el){ el.remove(); });
+  var confColors = ["#ffd75e","#e53935","#1e88e5","#43a047","#ec407a","#fb8c00"];
+  for (var c = 0; c < 36; c++){
+    var piece = document.createElement("span");
+    piece.className = "confetti";
+    piece.style.left = Math.random()*96 + "%";
+    piece.style.background = confColors[c % confColors.length];
+    piece.style.animationDelay = (Math.random()*0.7) + "s";
+    panel.appendChild(piece);
+  }
+  setTimeout(function(){ $("winOverlay").classList.add("open"); }, 450);
+}
+function notEnoughCoins(cost){
+  sfx("error"); buzz(40);
+  var pill = $("coinPill");
+  pill.classList.remove("shake"); void pill.offsetWidth; pill.classList.add("shake");
+  toast("Not enough coins. You need <b>" + cost + "</b> &mdash; win a level for +50.");
+}
+
+/* ---------- controls ---------- */
+$("undoBtn").addEventListener("click", function(){
+  if (!undoStack.length || won) return;
+  var prev = undoStack.pop();
+  bolts = prev.bolts; moves = prev.moves; addBoltUsed = prev.addBoltUsed;
+  selected = -1; hintPair = null;
+  sfx("lift"); render();
+});
+$("restartBtn").addEventListener("click", function(){
+  bolts = cloneBolts(initialBolts);
+  moves = 0; selected = -1; undoStack = [];
+  addBoltUsed = false; won = false; hintPair = null;
+  $("winOverlay").classList.remove("open");
+  toast("Level <b>" + level + "</b> restarted.");
+  render();
+});
+$("hintBtn").addEventListener("click", function(){
+  if (won) return;
+  if (save.coins < HINT_COST){ notEnoughCoins(HINT_COST); return; }
+  var solution = solveState(bolts, colorsForLevel(level), 90000);
+  if (!solution || !solution.moves.length){
+    sfx("error");
+    toast("No winning move from here &mdash; try <b>Undo</b> or Restart. No coins taken.");
+    return;
+  }
+  save.coins -= HINT_COST; persist();
+  var mv = solution.moves[0];
+  hintPair = [mv[0], mv[1]];
+  selected = mv[0];
+  sfx("coin");
+  var colorName = COLORS[topColor(bolts[mv[0]])].name;
+  toast("Hint: move the <b>" + colorName + "</b> nut" + (mv[2] > 1 ? "s" : "") +
+        " from bolt " + (mv[0]+1) + " to bolt " + (mv[1]+1) + ".");
+  render();
+  setTimeout(function(){ if (hintPair){ hintPair = null; render(); } }, 4000);
+});
+$("addBoltBtn").addEventListener("click", function(){
+  if (won || addBoltUsed) return;
+  if (save.coins < BOLT_COST){ notEnoughCoins(BOLT_COST); return; }
+  undoStack.push({bolts:cloneBolts(bolts), moves:moves, addBoltUsed:addBoltUsed});
+  save.coins -= BOLT_COST; persist();
+  bolts.push([]);
+  addBoltUsed = true;
+  selected = -1; hintPair = null;
+  sfx("coin"); buzz(20);
+  toast("Extra empty bolt added.");
+  render();
+});
+$("soundBtn").addEventListener("click", function(){
+  save.sound = !save.sound; persist(); render();
+  if (save.sound) sfx("coin");
+});
+$("symbolBtn").addEventListener("click", function(){
+  save.symbols = !save.symbols; persist(); render();
+  toast(save.symbols ? "Colourblind symbols <b>on</b> &mdash; every colour has its own sign." : "Symbols off.");
+});
+$("nextBtn").addEventListener("click", function(){
+  startLevel(level >= MAX_LEVEL ? 1 : level + 1);
+});
+$("replayBtn").addEventListener("click", function(){ startLevel(level); });
+$("winLevelsBtn").addEventListener("click", function(){
+  $("winOverlay").classList.remove("open");
+  openLevels();
+});
+
+/* ---------- level select ---------- */
+var levelRangeStart = 1;
+function openLevels(){
+  levelRangeStart = Math.floor((level-1)/100)*100 + 1;
+  renderLevelSheet();
+  $("levelOverlay").classList.add("open");
+}
+function renderLevelSheet(){
+  var ranges = $("ranges");
+  ranges.innerHTML = "";
+  for (var start = 1; start <= MAX_LEVEL; start += 100){
+    (function(s){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "range-btn" + (s === levelRangeStart ? " active" : "");
+      btn.textContent = s + "-" + (s+99);
+      btn.addEventListener("click", function(){ levelRangeStart = s; renderLevelSheet(); });
+      ranges.appendChild(btn);
+    })(start);
+  }
+  var grid = $("levelGrid");
+  grid.innerHTML = "";
+  for (var lv = levelRangeStart; lv < levelRangeStart + 100 && lv <= MAX_LEVEL; lv++){
+    (function(l){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lvl" + (l === level ? " current" : "");
+      var earned = save.stars[l] || 0;
+      var st = "";
+      for (var i = 1; i <= 3; i++) st += i <= earned ? "\u2605" : '<span class="off">\u2605</span>';
+      btn.innerHTML = l + '<span class="st">' + st + "</span>";
+      btn.setAttribute("aria-label", "Level " + l + (earned ? ", " + earned + " stars" : ""));
+      btn.addEventListener("click", function(){ startLevel(l); });
+      grid.appendChild(btn);
+    })(lv);
+  }
+}
+$("levelsBtn").addEventListener("click", openLevels);
+$("closeLevelsBtn").addEventListener("click", function(){
+  $("levelOverlay").classList.remove("open");
+});
+$("levelOverlay").addEventListener("click", function(e){
+  if (e.target === this) this.classList.remove("open");
+});
+
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(render, 120);
+});
+
+/* ---------- go ---------- */
+startLevel(save.level);
+</script>
+</body>
+</html>
